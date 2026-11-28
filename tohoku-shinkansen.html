@@ -1219,11 +1219,11 @@
               <span class="card-rank-badge">#${rank}</span>
               <div class="card-title">${s.name || '-'}</div>
             </div>
-            ${s.kana ? `<div class="card-kana">(${s.kana})</div>` : ''}
+            ${s.kana ? `<div class="card-kana">  ${s.kana}</div>` : ''}
           </div>
           ${numImgContainerTag}
         </div>
-        <div class="card-sub">${s.address || '所在地未登録'} ${s.branch ? `| [${s.branch}]` : ''}</div>
+        <div class="card-sub">${s.address || '所在地未登録'} ${s.branch ? `| ${s.branch}` : ''}</div>
         
         ${numberingBoxHTML}
 
