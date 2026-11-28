@@ -35,12 +35,10 @@
     
     * { box-sizing: border-box; margin: 0; padding: 0; }
     
-    /* モーダル表示中に裏画面を固定 */
     body.modal-open { overflow: hidden; }
 
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--text-color); background-color: var(--bg-body); line-height: 1.5; padding: 20px 15px; transition: background 0.3s, color 0.3s; }
 
-    /* 読み込み完了まで本体を非表示にし、「読み込み中...」だけを表示 */
     #loadingScreen {
       display: flex;
       justify-content: center;
@@ -178,48 +176,69 @@
     .status-cross { color: #d32f2f; font-size: 0.9rem; opacity: 0.5; }
     .link-btn { color: #0969da; text-decoration: none; font-weight: 600; }
 
-    .card-grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-    .station-card { border: 1px solid var(--border-color); border-left: 6px solid var(--primary-color); padding: 16px; background: var(--bg-card); border-radius: 8px; position: relative; transition: 0.2s; }
-    .station-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    /* ========================================================
+       刷新された新しいカード表示レイアウトデザイン
+       ================================================-------- */
+    .card-grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+    .station-card {
+      border: 1px solid var(--border-color);
+      border-left: 6px solid var(--primary-color);
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .station-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--primary-color); }
     
-    .card-header { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-    .card-numbering-imgs-container { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; flex-shrink: 0; }
-    .card-numbering-img { height: 50px; width: auto; object-fit: contain; }
-
-    .card-title-wrapper { display: flex; align-items: center; gap: 6px; }
-    .card-rank-badge { font-size: 0.75rem; background: var(--bg-header); border: 1px solid var(--border-color); padding: 2px 6px; border-radius: 4px; font-weight: bold; color: var(--text-muted); }
-    .card-title { font-size: 1.2rem; font-weight: 700; color: var(--text-color); }
-    .card-kana { font-size: 0.78rem; color: var(--text-muted); }
-    
-    .card-top-actions { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; }
+    /* カード上部：アクション＆バッジ行 */
+    .card-top-actions { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 2px; }
     .action-group { display: flex; gap: 6px; align-items: center; }
-    .fav-btn, .stamp-btn { background: var(--bg-header); border: 1px solid var(--border-color); padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-weight: 600; color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 3px; }
+    .fav-btn, .stamp-btn { background: var(--bg-header); border: 1px solid var(--border-color); padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-weight: 600; color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; transition: 0.15s; }
     .fav-btn.active { background: #fff8c5; color: #9a6700; border-color: #d4a72c; }
     .stamp-btn.active { background: #dafbe1; color: #116329; border-color: #4ac26b; }
-    
-    .compare-check-label { font-size: 0.75rem; display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-muted); font-weight: 600; }
+    .compare-check-label { font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-muted); font-weight: 600; }
 
     @media (min-width: 769px) {
       body.view-table-mode .compare-check-label { display: none !important; }
     }
 
-    .card-sub { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; }
-    .card-numbering-box { background: var(--bg-header); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .card-numbering-label { font-weight: 700; color: var(--primary-dark); font-size: 0.75rem; }
-    .chips-container { display: flex; gap: 6px; flex-wrap: wrap; }
-    .numbering-chip { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--primary-dark); font-size: 0.78rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+    /* 駅名・ナンバリング画像エリアの刷新 */
+    .card-header-main { display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; }
+    .card-title-block { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .card-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card-rank-badge { font-size: 0.75rem; background: var(--primary-light); color: var(--primary-dark); padding: 1px 7px; border-radius: 4px; font-weight: 700; border: 1px solid rgba(0,0,0,0.05); }
+    .card-title { font-size: 1.25rem; font-weight: 700; color: var(--text-color); letter-spacing: -0.01em; }
+    .card-kana { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+    
+    .card-numbering-imgs-container { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; flex-shrink: 0; }
+    .card-numbering-img { height: 44px; width: auto; object-fit: contain; }
 
-    .card-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 0.82rem; margin-bottom: 12px; background: var(--bg-header); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); }
+    .card-sub-info { font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--bg-header); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); }
+
+    /* ナンバリングチップス */
+    .card-numbering-chips-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .numbering-chip { background: var(--bg-header); border: 1px solid var(--border-color); color: var(--primary-dark); font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+
+    /* スペック情報グリッド */
+    .card-info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 0.82rem; background: var(--bg-header); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); }
     .card-info-item { display: flex; flex-direction: column; }
-    .card-info-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
-    .card-info-value { font-weight: 600; }
+    .card-info-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .card-info-value { font-weight: 700; color: var(--text-color); font-size: 0.88rem; }
 
-    .card-facilities-title { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
-    .card-icons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-    .icon-badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 4px; border: 1px solid transparent; font-weight: 600; }
-    .icon-badge.on { background: #dafbe1; color: #116329; border-color: #4ac26b; }
-    .icon-badge.off { background: var(--bg-header); color: var(--text-muted); border-color: var(--border-color); text-decoration: line-through; opacity: 0.7; }
-    .card-links { display: flex; gap: 12px; font-size: 0.82rem; border-top: 1px dashed var(--border-color); padding-top: 10px; flex-wrap: wrap; }
+    /* 設備バッジ一覧 */
+    .card-facilities-title { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+    .card-icons { display: flex; flex-wrap: wrap; gap: 5px; }
+    .icon-badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 5px; border: 1px solid transparent; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
+    .icon-badge.on { background: #dafbe1; color: #116329; border-color: #b4e6c0; }
+    .icon-badge.off { background: var(--bg-header); color: var(--text-muted); border-color: var(--border-color); text-decoration: line-through; opacity: 0.6; }
+
+    /* 外部リンクフッター */
+    .card-links { display: flex; gap: 10px; font-size: 0.82rem; border-top: 1px dashed var(--border-color); padding-top: 10px; flex-wrap: wrap; }
 
     .compare-float-bar {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px);
@@ -256,10 +275,8 @@
 </head>
 <body class="view-table-mode">
 
-<!-- 全部の読み込みが完了するまで表示する唯一の要素 -->
 <div id="loadingScreen">読み込み中...</div>
 
-<!-- 読み込み完了後に一括で表示する本体 -->
 <div id="mainContainer" class="container">
   <header>
     <div class="header-top-bar">
@@ -481,13 +498,11 @@
     return date.toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric' });
   }
 
-  // 路線データと駅データの両方が読み込み完了するまで「読み込み中...」のみを表示
   Promise.all([
     fetch(ROUTE_GAS_API_URL).then(res => res.json()),
     fetch(STATION_GAS_API_URL).then(res => res.json())
   ])
   .then(([routeData, stationData]) => {
-    // 1. 路線概要情報の反映
     const lineInfo = routeData.find(r => {
       const file = r.html_file ? r.html_file.trim().toLowerCase() : '';
       return file === currentFileName.toLowerCase() || file.replace('.html', '') === currentLineId.toLowerCase();
@@ -532,7 +547,6 @@
       document.title = `${currentLineId}｜JR東日本駅一覧`;
     }
 
-    // 2. 駅データの反映
     allStations = stationData.filter(s => {
       if (!s.line_id) return true;
       return String(s.line_id).trim().toLowerCase() === currentLineId.toLowerCase();
@@ -542,7 +556,6 @@
     updateStampProgress();
     render();
 
-    // 3. すべての描画準備が完了してから一括表示に切り替え
     document.getElementById('loadingScreen').style.display = 'none';
     document.getElementById('mainContainer').style.display = 'block';
   })
@@ -1189,17 +1202,11 @@
     }
     const numImgContainerTag = numImgsHTML ? `<div class="card-numbering-imgs-container">${numImgsHTML}</div>` : '';
 
-    let numberingBoxHTML = '';
+    let numberingChipsHTML = '';
     if (s.numbering && s.numbering.trim() !== '' && s.numbering.trim() !== '-') {
       const chips = s.numbering.split(/[,、]/).map(n => n.trim()).filter(Boolean);
       if (chips.length > 0) {
-        const chipsHTML = chips.map(c => `<span class="numbering-chip">${c}</span>`).join('');
-        numberingBoxHTML = `
-          <div class="card-numbering-box">
-            <span class="card-numbering-label">ナンバリング:</span>
-            <div class="chips-container">${chipsHTML}</div>
-          </div>
-        `;
+        numberingChipsHTML = chips.map(c => `<span class="numbering-chip">${c}</span>`).join('');
       }
     }
 
@@ -1208,48 +1215,54 @@
     const isCompared = compareList.includes(s.name);
 
     return `
-      <div class="station-card">
-        <div class="card-top-actions">
+      <div class="station-card" onclick="openModalByIndex('${s.name}')" style="cursor: pointer;">
+        <div class="card-top-actions" onclick="event.stopPropagation()">
           <div class="action-group">
             <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite('${s.name}', event)">${isFav ? '⭐ お気に入り中' : '☆ お気に入り'}</button>
             <button class="stamp-btn ${isStamped ? 'active' : ''}" onclick="toggleStamp('${s.name}', event)">${isStamped ? '🏷️ 訪問済み！' : '📌 未訪問'}</button>
           </div>
-          <label class="compare-check-label" onclick="event.stopPropagation()">
+          <label class="compare-check-label">
             <input type="checkbox" ${isCompared ? 'checked' : ''} onchange="toggleCompare('${s.name}', event)"> 比較
           </label>
         </div>
 
-        <div class="card-header">
-          ${numImgContainerTag}
-          <div class="card-title-area">
-            <div class="card-title-wrapper">
+        <div class="card-header-main">
+          <div class="card-title-block">
+            <div class="card-title-row">
               <span class="card-rank-badge">#${rank}</span>
               <div class="card-title">${s.name || '-'}</div>
             </div>
-            ${s.kana ? `<div class="card-kana">(${s.kana})</div>` : ''}
+            ${s.kana ? `<div class="card-kana">${s.kana}</div>` : ''}
           </div>
+          ${numImgContainerTag}
         </div>
-        <div class="card-sub">${s.address || '所在地未登録'} ${s.branch ? `| [${s.branch}]` : ''}</div>
+
+        <div class="card-sub-info">
+          <span>📍 ${s.address || '所在地未登録'}</span>
+          ${s.branch ? `<span>| [${s.branch}]</span>` : ''}
+        </div>
         
-        ${numberingBoxHTML}
+        ${numberingChipsHTML ? `<div class="card-numbering-chips-row">${numberingChipsHTML}</div>` : ''}
 
         <div class="card-info-grid">
           <div class="card-info-item"><span class="card-info-label">営業キロ</span><span class="card-info-value">${s.distance || '-'}</span></div>
           <div class="card-info-item"><span class="card-info-label">次駅距離</span><span class="card-info-value">${s.next_distance || '-'}</span></div>
           <div class="card-info-item"><span class="card-info-label">ホーム</span><span class="card-info-value">${s.platform || '-'}</span></div>
-          <div class="card-info-item" style="grid-column: span 2;"><span class="card-info-label">乗り換え路線</span><span class="card-info-value" style="font-size:0.8rem;">${s.transfer || 'なし'}</span></div>
+          <div class="card-info-item"><span class="card-info-label">乗り換え</span><span class="card-info-value" style="font-size:0.78rem; font-weight:600;">${s.transfer || 'なし'}</span></div>
         </div>
 
-        <div class="card-facilities-title">駅設備・サービス情報</div>
-        <div class="card-icons">
-          ${facilities.map(f => `<span class="icon-badge ${isTrue(f.val) ? 'on' : 'off'}">${isTrue(f.val) ? '✓' : '✕'} ${f.label}</span>`).join('')}
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <div class="card-facilities-title">設備・サービス</div>
+          <div class="card-icons">
+            ${facilities.map(f => `<span class="icon-badge ${isTrue(f.val) ? 'on' : 'off'}">${isTrue(f.val) ? '✓' : '✕'} ${f.label}</span>`).join('')}
+          </div>
         </div>
 
-        <div class="card-links">
-          ${s.timetable_url ? `<a href="${s.timetable_url}" target="_blank" class="link-btn">時刻表</a>` : ''}
-          ${s.official_url ? `<a href="${s.official_url}" target="_blank" class="link-btn">公式HP</a>` : ''}
-          ${s.map_url ? `<a href="${s.map_url}" target="_blank" class="link-btn">Googleマップ</a>` : ''}
-          ${s.wikipedia_url ? `<a href="${s.wikipedia_url}" target="_blank" class="link-btn">Wikipedia</a>` : ''}
+        <div class="card-links" onclick="event.stopPropagation()">
+          ${s.timetable_url ? `<a href="${s.timetable_url}" target="_blank" class="link-btn">時刻表 ↗</a>` : ''}
+          ${s.official_url ? `<a href="${s.official_url}" target="_blank" class="link-btn">公式HP ↗</a>` : ''}
+          ${s.map_url ? `<a href="${s.map_url}" target="_blank" class="link-btn">マップ ↗</a>` : ''}
+          ${s.wikipedia_url ? `<a href="${s.wikipedia_url}" target="_blank" class="link-btn">Wiki ↗</a>` : ''}
         </div>
       </div>
     `;
