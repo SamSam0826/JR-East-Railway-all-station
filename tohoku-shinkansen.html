@@ -414,41 +414,47 @@
 
   const currentLineId = currentFileName.replace('.html', '');
 
-  // 全路線共通のお気に入り・訪問済み駅データを読み込み＆旧データからの自動統合
+  // 全路線共通のお気に入り・訪問済み駅データを確実にロード・統合する関数
   function loadAndMigrateStationData() {
-    let favSet = new Set(JSON.parse(localStorage.getItem('jr_fav_stations') || '[]'));
-    let stampSet = new Set(JSON.parse(localStorage.getItem('jr_stamp_stations') || '[]'));
-    let migrated = false;
+    let favSet = new Set();
+    let stampSet = new Set();
 
+    // 1. まず既存の共通ストレージからロード
+    try {
+      const savedFavs = JSON.parse(localStorage.getItem('jr_fav_stations') || '[]');
+      if (Array.isArray(savedFavs)) savedFavs.forEach(s => { if(s) favSet.add(String(s).trim()); });
+    } catch(e){}
+
+    try {
+      const savedStamps = JSON.parse(localStorage.getItem('jr_stamp_stations') || '[]');
+      if (Array.isArray(savedStamps)) savedStamps.forEach(s => { if(s) stampSet.add(String(s).trim()); });
+    } catch(e){}
+
+    // 2. 旧個別路線ごとのデータが残っていれば統合する
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key) continue;
       if (key.startsWith('jr_fav_') && key !== 'jr_fav_routes' && key !== 'jr_fav_stations') {
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
-          if (Array.isArray(arr) && arr.length > 0) {
-            arr.forEach(s => { if (s) favSet.add(String(s).trim()); });
-            migrated = true;
-          }
+          if (Array.isArray(arr)) arr.forEach(s => { if(s) favSet.add(String(s).trim()); });
         } catch (e) {}
       }
       if (key.startsWith('jr_stamp_') && key !== 'jr_stamp_stations') {
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
-          if (Array.isArray(arr) && arr.length > 0) {
-            arr.forEach(s => { if (s) stampSet.add(String(s).trim()); });
-            migrated = true;
-          }
+          if (Array.isArray(arr)) arr.forEach(s => { if(s) stampSet.add(String(s).trim()); });
         } catch (e) {}
       }
     }
 
     const favArr = Array.from(favSet);
     const stampArr = Array.from(stampSet);
-    if (migrated) {
-      localStorage.setItem('jr_fav_stations', JSON.stringify(favArr));
-      localStorage.setItem('jr_stamp_stations', JSON.stringify(stampArr));
-    }
+
+    // 共通ストレージに正規化した状態で保存しなおす
+    localStorage.setItem('jr_fav_stations', JSON.stringify(favArr));
+    localStorage.setItem('jr_stamp_stations', JSON.stringify(stampArr));
+
     return { favArr, stampArr };
   }
 
@@ -652,11 +658,16 @@
   function toggleStamp(stationName, event) {
     if (event) event.stopPropagation();
     const cleanName = String(stationName).trim();
+    
+    // 再読み込み後も確実に反映されるよう厳密に配列を再構成
     if (visitedStamps.includes(cleanName)) {
       visitedStamps = visitedStamps.filter(n => n !== cleanName);
     } else {
-      visitedStamps.push(cleanName);
+      if (!visitedStamps.includes(cleanName)) {
+        visitedStamps.push(cleanName);
+      }
     }
+    
     localStorage.setItem('jr_stamp_stations', JSON.stringify(visitedStamps));
     
     updateModalStateIfOpen(cleanName);
