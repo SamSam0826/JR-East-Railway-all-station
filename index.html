@@ -149,7 +149,7 @@
   <header>
     <div>
       <h1>JR東日本 路線一覧</h1>
-      <p class="subtitle">ご覧になりたい路線を選択してください。駅一覧ページにアクセスできます。</p>
+      <p class="subtitle">ご覧になりたい路線を選択すると、駅一覧ページにアクセスできます。</p>
     </div>
     <div class="header-btns">
       <a href="report.html" class="utility-btn">報告する</a>
@@ -267,7 +267,7 @@
   })
   .catch(err => {
     console.error('エラー:', err);
-    document.getElementById('loading').innerHTML = '<span style="color:red;">データの読み込みに失敗しました。</span>';
+    document.getElementById('loading').innerHTML = '<span style="color:red;">読み込みに失敗しました。</span>';
   });
 
   function filterAndRender() {
@@ -401,7 +401,7 @@
     ` : '';
 
     const cardContent = isPrep ? `
-      <div class="prep-message">⏳ 準備中です</div>
+      <div class="prep-message">準備中です</div>
     ` : `
       <div class="specs-grid">
         <div class="spec-item"><span class="spec-label">営業キロ</span><span class="spec-val">${r.distance || '-'}</span></div>
@@ -453,7 +453,7 @@
     event.stopPropagation();
     const content = btn.nextElementSibling;
     content.classList.toggle('active');
-    btn.textContent = content.classList.contains('active') ? '▲ 運行情報を閉じる' : '⚠️ 運行情報あり';
+    btn.textContent = content.classList.contains('active') ? '閉じる' : 'お知らせ・運行情報あり';
   }
 </script>
 
