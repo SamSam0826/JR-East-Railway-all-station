@@ -427,7 +427,7 @@
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
           if (Array.isArray(arr) && arr.length > 0) {
-            arr.forEach(s => favSet.add(s));
+            arr.forEach(s => { if (s) favSet.add(String(s).trim()); });
             migrated = true;
           }
         } catch (e) {}
@@ -436,7 +436,7 @@
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
           if (Array.isArray(arr) && arr.length > 0) {
-            arr.forEach(s => stampSet.add(s));
+            arr.forEach(s => { if (s) stampSet.add(String(s).trim()); });
             migrated = true;
           }
         } catch (e) {}
@@ -636,8 +636,8 @@
   }
 
   function toggleFavorite(stationName, event) {
-    event.stopPropagation();
-    const cleanName = stationName.trim();
+    if (event) event.stopPropagation();
+    const cleanName = String(stationName).trim();
     if (favorites.includes(cleanName)) {
       favorites = favorites.filter(n => n !== cleanName);
     } else {
@@ -650,8 +650,8 @@
   }
 
   function toggleStamp(stationName, event) {
-    event.stopPropagation();
-    const cleanName = stationName.trim();
+    if (event) event.stopPropagation();
+    const cleanName = String(stationName).trim();
     if (visitedStamps.includes(cleanName)) {
       visitedStamps = visitedStamps.filter(n => n !== cleanName);
     } else {
@@ -809,7 +809,7 @@
   function openDownloadModal() {
     let html = `
       <h3 style="margin-bottom:12px; font-size:1.1rem;">駅データをダウンロード</h3>
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">出力形式と含めるデータ項目を選択してください。（URL系項目は対象外です）</p>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">出力形式と含めるデータ項目を選択してください。（時刻表・URL系項目は対象外です）</p>
       
       <div style="margin-bottom:14px;">
         <label style="font-weight:bold; font-size:0.85rem; display:block; margin-bottom:6px;">■ 出力形式</label>
@@ -819,7 +819,7 @@
           <option value="pdf">PDF形式 (.pdf)</option>
         </select>
         <div id="csvHelpBox" style="margin-top:6px; font-size:0.8rem; display:block;">
-          <a href="help-1.html" target="_blank" style="color: #0969da; text-decoration: none; font-weight: 600;">文字化けしてしまった場合はコチラ ↗</a>
+          <a href="help-1.html" target="_blank" style="color: #0969da; text-decoration: none; font-weight: 600;">⚠️ 文字化けしてしまった場合はコチラ ↗</a>
         </div>
       </div>
 
@@ -1212,10 +1212,10 @@
         </div>
 
         <div class="card-links">
-          ${s.timetable_url ? `<a href="${s.timetable_url}" target="_blank" class="link-btn">時刻表↗</a>` : ''}
-          ${s.official_url ? `<a href="${s.official_url}" target="_blank" class="link-btn">公式HP↗</a>` : ''}
-          ${s.map_url ? `<a href="${s.map_url}" target="_blank" class="link-btn">マップ↗</a>` : ''}
-          ${s.wikipedia_url ? `<a href="${s.wikipedia_url}" target="_blank" class="link-btn">Wikipedia↗</a>` : ''}
+          ${s.timetable_url ? `<a href="${s.timetable_url}" target="_blank" class="link-btn">時刻表</a>` : ''}
+          ${s.official_url ? `<a href="${s.official_url}" target="_blank" class="link-btn">公式HP</a>` : ''}
+          ${s.map_url ? `<a href="${s.map_url}" target="_blank" class="link-btn">Googleマップ</a>` : ''}
+          ${s.wikipedia_url ? `<a href="${s.wikipedia_url}" target="_blank" class="link-btn">Wikipedia</a>` : ''}
         </div>
       </div>
     `;
