@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>路線一覧｜JR東日本駅一覧</title>
+  <!-- MarkdownをHTMLに変換するためのライブラリ -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root {
+      --primary-color: #008000;
+      --primary-dark: #005900;
+      --primary-light: #e8f5e9;
+      --border-color: #d0d7de;
+      --bg-header: #f6f8fa;
+      --text-color: #1f2328;
+      --text-muted: #656d76;
+      --bg-card: #fff;
+      --bg-body: #f4f6f8;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
+    }
+
+    body.dark-mode {
+      --primary-color: #00aa00;
+      --primary-dark: #4caf50;
+      --primary-light: #1b3a1b;
+      --border-color: #30363d;
+      --bg-header: #161b22;
+      --text-color: #c9d1d9;
+      --text-muted: #8b949e;
+      --bg-card: #0d1117;
+      --bg-body: #010409;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.5);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.6);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body.modal-open { overflow: hidden; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text-color);
+      background-color: var(--bg-body);
+      line-height: 1.5;
+      padding: 20px 15px;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    #loadingScreen {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 85vh;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+    #mainContainer { display: none; }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    header {
+      border-bottom: 3px solid var(--primary-color);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      flex-wrap: nowrap;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .site-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: var(--primary-light);
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .header-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .utility-btn {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      background: var(--bg-header);
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      transition: all 0.2s;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .utility-btn:hover {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    h1 {
+      font-size: clamp(1.3rem, 4vw, 1.8rem);
+      color: var(--text-color);
+      font-weight: 700;
+    }
+
+    /* 統計サマリー（折り畳み式） */
+    .route-summary-panel {
+      background: var(--bg-header);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .summary-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .summary-title::-webkit-details-marker { display: none; }
+    .summary-title::after { content: '＋ 展開'; margin-left: auto; font-size: 0.75rem; color: var(--text-muted); font-weight: normal; }
+    details[open] .summary-title::after { content: '－ 閉じる'; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat-item {
+      background: var(--bg-card);
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
+    .stat-val { font-size: 1.05rem; font-weight: 700; color: var(--text-color); margin-top: 2px; }
+
+    /* エリア・種別タブ */
+    .category-tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
+      -webkit-overflow-scrolling: touch;
+    }
+    .cat-btn {
+      background: var(--bg-header);
+      border: 1px solid var(--border-color);
+      padding: 6px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--text-color);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .cat-btn.active {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+
+    /* 検索・フィルターバー */
+    .filter-section {
+      background: var(--bg-header);
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .search-input {
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      flex: 1;
+      min-width: 200px;
+      outline: none;
+      background: var(--bg-card);
+      color: var(--text-color);
+    }
+    .sort-select {
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-card);
+      color: var(--text-color);
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .filter-toggle-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-color);
+    }
+    .filter-toggle-btn.active-filter {
+      background: var(--primary-light);
+      border-color: var(--primary-color);
+      color: var(--primary-dark);
+    }
+
+    /* 路線カードグリッド */
+    .route-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .route-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: var(--text-color);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-left: 6px solid var(--primary-color);
+      border-radius: 10px;
+      padding: 16px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+    .route-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .route-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .fav-route-btn {
+      background: var(--bg-header);
+      border: 1px solid var(--border-color);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .fav-route-btn.active {
+      background: #fff8c5;
+      color: #9a6700;
+      border-color: #d4a72c;
+    }
+    .route-category-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+    .route-category-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-header);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+
+    .route-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .route-title-box {
+      flex: 1;
+      min-width: 0;
+    }
+    .route-name {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-color);
+      line-height: 1.3;
+    }
+    .route-kana {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .route-symbols {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .route-symbol-img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .route-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--bg-header);
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      font-size: 0.78rem;
+      margin-bottom: 12px;
+    }
+    .meta-col { display: flex; flex-direction: column; }
+    .meta-label { font-size: 0.68rem; color: var(--text-muted); font-weight: 600; }
+    .meta-val { font-weight: 700; color: var(--text-color); }
+
+    .progress-wrap {
+      margin-top: auto;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-header);
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary-color);
+      transition: width 0.3s ease;
+    }
+
+    .notice-badge {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #d32f2f;
+      background: rgba(211, 47, 47, 0.1);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    /* 「このサイトについて」用Markdownスタイル */
+    .about-markdown-body { font-size: 0.9rem; line-height: 1.6; color: var(--text-color); }
+    .about-markdown-body h2 { font-size: 1.2rem; margin-bottom: 10px; border-bottom: 2px solid var(--primary-color); padding-bottom: 4px; }
+    .about-markdown-body h3 { font-size: 1rem; margin-top: 14px; margin-bottom: 6px; color: var(--primary-dark); }
+    .about-markdown-body p { margin-bottom: 10px; }
+    .about-markdown-body ul { padding-left: 20px; margin-bottom: 10px; }
+    .about-markdown-body li { margin-bottom: 4px; }
+
+    /* 最上部スクロールボタン（右下固定） */
+    .scroll-top-btn {
+      position: fixed; bottom: 25px; right: 25px; width: 45px; height: 45px;
+      background: var(--bg-card); color: var(--primary-color); border: 2px solid var(--primary-color);
+      border-radius: 50%; display: flex; justify-content: center; align-items: center;
+      font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: var(--shadow-md);
+      z-index: 990; opacity: 0; pointer-events: none; transition: all 0.3s ease;
+    }
+    .scroll-top-btn.active { opacity: 1; pointer-events: auto; }
+    .scroll-top-btn:hover { background: var(--primary-light); }
+
+    /* モーダル */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); z-index: 1000; justify-content: center; align-items: center; padding: 16px; }
+    .modal-overlay.active { display: flex; }
+    .modal-content { background: var(--bg-card); border-radius: 12px; width: 100%; max-width: 550px; max-height: 90vh; overflow-y: auto; padding: 24px; position: relative; }
+    .modal-close { position: absolute; top: 16px; right: 18px; font-size: 1.4rem; font-weight: bold; border: none; background: none; cursor: pointer; color: var(--text-muted); }
+    .backup-box { background: var(--bg-header); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+    .backup-box h4 { font-size: 0.9rem; margin-bottom: 6px; color: var(--text-color); }
+    .backup-box p { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; }
+    .file-upload-label { display: inline-block; width: 100%; text-align: center; padding: 10px; background: var(--bg-card); border: 1px dashed var(--primary-color); border-radius: 6px; font-weight: 600; font-size: 0.85rem; color: var(--primary-dark); cursor: pointer; transition: background 0.2s; }
+    .file-upload-label:hover { background: var(--primary-light); }
+
+    .empty-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    @media (max-width: 600px) {
+      .route-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="loadingScreen">読み込み中...</div>
+
+<div id="mainContainer" class="container">
+  <header>
+    <div class="header-top-bar">
+      <div class="header-buttons">
+        <button class="utility-btn" onclick="openAboutModal()">このサイトについて</button>
+        <button class="utility-btn" onclick="openBackupModal()">データ引き継ぎ</button>
+        <a href="report.html" class="utility-btn">報告する</a>
+        <button class="utility-btn" id="darkModeBtn" onclick="toggleDarkMode()">ダーク</button>
+      </div>
+    </div>
+    <h1>JR東日本 路線一覧</h1>
+  </header>
+
+  <details class="route-summary-panel">
+    <summary class="summary-title">統計情報</summary>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <span class="stat-label">収録線区数</span>
+        <span class="stat-val" id="totalRoutesVal">0 線区</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">総収録駅数</span>
+        <span class="stat-val" id="uniqueStationsVal">0 駅</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">お気に入り路線</span>
+        <span class="stat-val" id="favRoutesVal">0 路線</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">累計訪問済み駅数</span>
+        <span class="stat-val" id="totalVisitedVal">0 駅</span>
+      </div>
+    </div>
+  </details>
+
+  <div id="categoryTabs" class="category-tabs" style="display: none;"></div>
+
+  <div class="filter-section">
+    <input type="text" id="searchInput" class="search-input" placeholder="路線名・かな・記号（JY, JCなど）で検索..." oninput="renderRoutes()">
+    
+    <select id="sortSelect" class="sort-select" onchange="renderRoutes()">
+      <option value="default">並び替え: 標準順</option>
+      <option value="kana_asc">五十音順 (あ → ん)</option>
+      <option value="kana_desc">五十音順 (ん → あ)</option>
+      <option value="stations_desc">駅数が多い順</option>
+      <option value="stations_asc">駅数が少ない順</option>
+      <option value="visited_desc">訪問済み駅が多い順</option>
+    </select>
+
+    <button class="filter-toggle-btn" id="favFilterBtn" onclick="toggleFavFilter()">⭐ お気に入り路線のみ</button>
+  </div>
+
+  <div id="routeGrid" class="route-grid"></div>
+</div>
+
+<button class="scroll-top-btn" id="scrollTopBtn" onclick="scrollToTop()" title="最上部へスクロール">↑</button>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModalDirect()">&times;</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+  const ROUTE_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbz-R-oAHXwQ0NOO8F-dOPA8L2UOwyIVMQ-EQhfeWZFwSHv4_Or35P7OdQEhEttcoYMO/exec';
+  const STATION_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxh5LcHoLRDxltOtVfIhfyMwwC-bAM_cSZS9r6n8dbm805furHTRX3BVbmAe8uMHhX26w/exec';
+  const ABOUT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx4EfHKOrumdAOssKaEINhiz2MufdX0r4euwnk37MgKAUKC5LTf2gcQFirYwkX5yG_9Fw/exec';
+
+  let allRoutes = [];
+  let allStationsGlobal = [];
+  let allUniqueCategories = [];
+  let currentCategory = 'ALL';
+  let isFavFilterActive = false;
+  let favRoutes = JSON.parse(localStorage.getItem('jr_fav_routes') || '[]');
+
+  // 旧データの自動統合＆全路線共通の訪問済みリストを取得
+  function loadAndMigrateGlobalStamps() {
+    let favSet = new Set(JSON.parse(localStorage.getItem('jr_fav_stations') || '[]'));
+    let stampSet = new Set(JSON.parse(localStorage.getItem('jr_stamp_stations') || '[]'));
+    let migrated = false;
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      if (key.startsWith('jr_fav_') && key !== 'jr_fav_routes' && key !== 'jr_fav_stations') {
+        try {
+          const arr = JSON.parse(localStorage.getItem(key) || '[]');
+          if (Array.isArray(arr) && arr.length > 0) {
+            arr.forEach(s => favSet.add(s));
+            migrated = true;
+          }
+        } catch (e) {}
+      }
+      if (key.startsWith('jr_stamp_') && key !== 'jr_stamp_stations') {
+        try {
+          const arr = JSON.parse(localStorage.getItem(key) || '[]');
+          if (Array.isArray(arr) && arr.length > 0) {
+            arr.forEach(s => stampSet.add(s));
+            migrated = true;
+          }
+        } catch (e) {}
+      }
+    }
+
+    const favArr = Array.from(favSet);
+    const stampArr = Array.from(stampSet);
+    if (migrated) {
+      localStorage.setItem('jr_fav_stations', JSON.stringify(favArr));
+      localStorage.setItem('jr_stamp_stations', JSON.stringify(stampArr));
+    }
+    return stampArr;
+  }
+
+  let globalVisitedStations = loadAndMigrateGlobalStamps();
+
+  if (localStorage.getItem('jr_dark_mode') === 'true') {
+    document.body.classList.add('dark-mode');
+    document.getElementById('darkModeBtn').textContent = 'ライト';
+  }
+
+  function toggleDarkMode() {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    localStorage.setItem('jr_dark_mode', isDark);
+    document.getElementById('darkModeBtn').textContent = isDark ? 'ライト' : 'ダーク';
+  }
+
+  window.addEventListener('scroll', () => {
+    const btn = document.getElementById('scrollTopBtn');
+    if (window.scrollY > 300) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // 1つの路線に設定された複数カテゴリーを配列として抽出（カンマ・読点・スラッシュ・改行などに対応）
+  function getRouteCategories(route) {
+    const raw = String(route.category || route.area || '').trim();
+    if (!raw || raw === '-') return [];
+    return raw.split(/[,、，\/／\n]+/).map(c => c.trim()).filter(c => c && c !== '-');
+  }
+
+  Promise.all([
+    fetch(ROUTE_GAS_API_URL).then(res => res.json()),
+    fetch(STATION_GAS_API_URL).then(res => res.json()).catch(() => [])
+  ])
+  .then(([routeData, stationData]) => {
+    allRoutes = routeData.filter(r => r.line_name && r.html_file);
+    allStationsGlobal = stationData;
+
+    setupCategoryTabs(allRoutes);
+    updateGlobalStats();
+    renderRoutes();
+
+    document.getElementById('loadingScreen').style.display = 'none';
+    document.getElementById('mainContainer').style.display = 'block';
+  })
+  .catch(err => {
+    console.error('データ読み込みエラー:', err);
+    document.getElementById('loadingScreen').innerHTML = '<span style="color:red;">データの読み込みに失敗しました。</span>';
+  });
+
+  function setupCategoryTabs(routes) {
+    const categorySet = new Set();
+    routes.forEach(r => {
+      getRouteCategories(r).forEach(c => categorySet.add(c));
+    });
+    allUniqueCategories = Array.from(categorySet);
+
+    if (allUniqueCategories.length > 0) {
+      const tabContainer = document.getElementById('categoryTabs');
+      tabContainer.innerHTML = '';
+
+      const allBtn = document.createElement('button');
+      allBtn.className = 'cat-btn active';
+      allBtn.id = 'tab-ALL';
+      allBtn.textContent = `すべて (${routes.length})`;
+      allBtn.onclick = () => switchCategory('ALL', allBtn);
+      tabContainer.appendChild(allBtn);
+
+      allUniqueCategories.forEach((cat, idx) => {
+        const count = routes.filter(r => getRouteCategories(r).includes(cat)).length;
+        const btn = document.createElement('button');
+        btn.className = 'cat-btn';
+        btn.id = `tab-cat-${idx}`;
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => switchCategory(cat, btn);
+        tabContainer.appendChild(btn);
+      });
+
+      tabContainer.style.display = 'flex';
+    }
+  }
+
+  function switchCategory(cat, btn) {
+    currentCategory = cat;
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderRoutes();
+  }
+
+  function toggleFavFilter() {
+    isFavFilterActive = !isFavFilterActive;
+    document.getElementById('favFilterBtn').classList.toggle('active-filter', isFavFilterActive);
+    renderRoutes();
+  }
+
+  function toggleFavRoute(lineId, event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (favRoutes.includes(lineId)) {
+      favRoutes = favRoutes.filter(id => id !== lineId);
+    } else {
+      favRoutes.push(lineId);
+    }
+    localStorage.setItem('jr_fav_routes', JSON.stringify(favRoutes));
+    updateGlobalStats();
+    renderRoutes();
+  }
+
+  function getVisitedCountForLine(lineId) {
+    if (allStationsGlobal && allStationsGlobal.length > 0) {
+      const lineStations = allStationsGlobal.filter(s => s.line_id && String(s.line_id).trim().toLowerCase() === lineId.toLowerCase());
+      return lineStations.filter(s => s.name && globalVisitedStations.includes(s.name.trim())).length;
+    }
+    return 0;
+  }
+
+  function updateGlobalStats() {
+    document.getElementById('totalRoutesVal').textContent = `${allRoutes.length} 線区`;
+    document.getElementById('favRoutesVal').textContent = `${favRoutes.length} 路線`;
+
+    if (allStationsGlobal && allStationsGlobal.length > 0) {
+      const uniqueStationNames = new Set(allStationsGlobal.map(s => s.name ? s.name.trim() : '').filter(Boolean));
+      document.getElementById('uniqueStationsVal').textContent = `${uniqueStationNames.size} 駅`;
+    } else {
+      document.getElementById('uniqueStationsVal').textContent = `- 駅`;
+    }
+
+    document.getElementById('totalVisitedVal').textContent = `${globalVisitedStations.length} 駅`;
+  }
+
+  function extractNumber(val) {
+    if (!val) return 0;
+    const match = String(val).match(/\d+/);
+    return match ? parseInt(match[0], 10) : 0;
+  }
+
+  function renderRoutes() {
+    const keyword = document.getElementById('searchInput').value.toLowerCase();
+    const sortVal = document.getElementById('sortSelect').value;
+
+    let baseFiltered = allRoutes.filter(r => {
+      const lineId = r.html_file.trim().replace('.html', '');
+      if (isFavFilterActive && !favRoutes.includes(lineId)) return false;
+
+      const cats = getRouteCategories(r).join(' ');
+      const text = `${r.line_name || ''} ${r.kana || ''} ${r.numbering || ''} ${cats}`.toLowerCase();
+      return text.includes(keyword);
+    });
+
+    const allTabBtn = document.getElementById('tab-ALL');
+    if (allTabBtn) {
+      allTabBtn.textContent = `すべて (${baseFiltered.length})`;
+    }
+    allUniqueCategories.forEach((cat, idx) => {
+      const catBtn = document.getElementById(`tab-cat-${idx}`);
+      if (catBtn) {
+        const catCount = baseFiltered.filter(r => getRouteCategories(r).includes(cat)).length;
+        catBtn.textContent = `${cat} (${catCount})`;
+      }
+    });
+
+    let filtered = baseFiltered.filter(r => {
+      if (currentCategory !== 'ALL' && !getRouteCategories(r).includes(currentCategory)) return false;
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      const idA = a.html_file.trim().replace('.html', '');
+      const idB = b.html_file.trim().replace('.html', '');
+
+      if (sortVal === 'kana_asc') {
+        return (a.kana || a.line_name || '').localeCompare(b.kana || b.line_name || '', 'ja');
+      } else if (sortVal === 'kana_desc') {
+        return (b.kana || b.line_name || '').localeCompare(a.kana || a.line_name || '', 'ja');
+      } else if (sortVal === 'stations_desc') {
+        return extractNumber(b.station_count) - extractNumber(a.station_count);
+      } else if (sortVal === 'stations_asc') {
+        return extractNumber(a.station_count) - extractNumber(b.station_count);
+      } else if (sortVal === 'visited_desc') {
+        return getVisitedCountForLine(idB) - getVisitedCountForLine(idA);
+      }
+      return 0;
+    });
+
+    const grid = document.getElementById('routeGrid');
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="empty-msg">条件に一致する路線が見つかりませんでした。</div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(r => {
+      const href = r.html_file.trim();
+      const lineId = href.replace('.html', '');
+      const lineColor = (r.line_color && r.line_color.trim() !== '' && r.line_color.trim() !== '-') ? r.line_color.trim() : 'var(--primary-color)';
+      const isFav = favRoutes.includes(lineId);
+      const cats = getRouteCategories(r);
+
+      let symbolsHTML = '';
+      const numVal = r.numbering ? r.numbering.trim() : '';
+      if (numVal && numVal !== '-') {
+        const codes = numVal.split(/[,、\s]+/).filter(Boolean);
+        symbolsHTML = codes.map(code => `<img src="${code}.png" alt="${code}" class="route-symbol-img" onerror="this.style.display='none'">`).join('');
+      }
+
+      const catTagsHTML = cats.length > 0
+        ? `<div class="route-category-tags">${cats.map(c => `<span class="route-category-tag">${c}</span>`).join('')}</div>`
+        : '';
+
+      const totalSt = extractNumber(r.station_count);
+      const visitedSt = getVisitedCountForLine(lineId);
+      const percent = totalSt > 0 ? Math.min(100, Math.round((visitedSt / totalSt) * 100)) : 0;
+      const hasNotice = r.notice && r.notice.trim() !== '' && r.notice.trim() !== '-';
+
+      return `
+        <a href="${href}" class="route-card" style="border-left-color: ${lineColor};">
+          <div>
+            <div class="route-card-top">
+              <button class="fav-route-btn ${isFav ? 'active' : ''}" onclick="toggleFavRoute('${lineId}', event)">
+                ${isFav ? '⭐ お気に入り中' : '☆ お気に入り'}
+              </button>
+              ${catTagsHTML}
+            </div>
+
+            <div class="route-header">
+              <div class="route-title-box">
+                <div class="route-name">${r.line_name}</div>
+                ${r.kana && r.kana !== '-' ? `<div class="route-kana">${r.kana}</div>` : ''}
+              </div>
+              ${symbolsHTML ? `<div class="route-symbols">${symbolsHTML}</div>` : ''}
+            </div>
+
+            <div class="route-meta">
+              <div class="meta-col">
+                <span class="meta-label">駅数</span>
+                <span class="meta-val">${r.station_count || '-'}</span>
+              </div>
+              <div class="meta-col">
+                <span class="meta-label">営業キロ</span>
+                <span class="meta-val">${r.distance || '-'}</span>
+              </div>
+              <div class="meta-col">
+                <span class="meta-label">最高速度</span>
+                <span class="meta-val">${r.max_speed || '-'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-header">
+              <span>駅訪問制覇</span>
+              <span>${visitedSt} / ${totalSt > 0 ? totalSt : '-'} 駅 (${percent}%)</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" style="width: ${percent}%; background: ${lineColor};"></div>
+            </div>
+            ${hasNotice ? `<div class="notice-badge">⚠️ お知らせ・運行情報あり</div>` : ''}
+          </div>
+        </a>
+      `;
+    }).join('');
+  }
+
+  function showModal() {
+    document.getElementById('modalOverlay').classList.add('active');
+    document.body.classList.add('modal-open');
+  }
+
+  function closeModalDirect() {
+    document.getElementById('modalOverlay').classList.remove('active');
+    document.body.classList.remove('modal-open');
+  }
+
+  function closeModal(event) {
+    if (event.target.id === 'modalOverlay') closeModalDirect();
+  }
+
+  // 「このサイトについて」モーダルを開く処理
+  function openAboutModal() {
+    showModal();
+    document.getElementById('modalBody').innerHTML = `
+      <h3 style="margin-bottom:12px; font-size:1.1rem;">このサイトについて</h3>
+      <div id="aboutLoading" style="text-align:center; padding:20px; color:var(--text-muted);">読み込み中...</div>
+      <div class="about-markdown-body" id="aboutContent"></div>
+    `;
+
+    fetch(ABOUT_GAS_API_URL)
+      .then(res => res.json())
+      .then(data => {
+        const markdownText = data.about || '説明文が設定されていません。';
+        document.getElementById('aboutContent').innerHTML = marked.parse(markdownText);
+        document.getElementById('aboutLoading').style.display = 'none';
+      })
+      .catch(err => {
+        console.error(err);
+        document.getElementById('aboutLoading').innerHTML = '<span style="color:red;">説明文の取得に失敗しました。</span>';
+      });
+  }
+
+  function openBackupModal() {
+    let html = `
+      <h3 style="margin-bottom:12px; font-size:1.1rem;">データ引き継ぎ（全路線対応）</h3>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">お気に入り路線・駅・訪問済みデータをファイルに保存して、スマホとPC間の共有や機種変更時のデータ移行ができます。</p>
+
+      <div class="backup-box">
+        <h4>1. データをファイルに書き出す（バックアップ）</h4>
+        <p>現在このブラウザに保存されている<strong>全路線のお気に入り・訪問済みデータ</strong>を1つのファイル（.json）としてダウンロードします。</p>
+        <button style="width:100%; border-radius:6px; padding:10px; background:var(--primary-color); color:white; border:none; font-weight:bold; cursor:pointer;" onclick="exportAllUserData()">バックアップファイルを保存</button>
+      </div>
+
+      <div class="backup-box" style="margin-bottom:0;">
+        <h4>2. ファイルからデータを復元する（読み込み）</h4>
+        <p>別の端末で保存したバックアップファイル（.json）を選択すると、現在のデータに上書きして復元します。</p>
+        <label class="file-upload-label">
+          バックアップファイルを選択して復元
+          <input type="file" accept=".json" style="display:none;" onchange="importAllUserData(event)">
+        </label>
+      </div>
+    `;
+    document.getElementById('modalBody').innerHTML = html;
+    showModal();
+  }
+
+  function exportAllUserData() {
+    const allData = {};
+    let count = 0;
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('jr_fav_') || key.startsWith('jr_stamp_'))) {
+        try {
+          allData[key] = JSON.parse(localStorage.getItem(key));
+          count++;
+        } catch (e) {}
+      }
+    }
+
+    if (count === 0) {
+      alert('保存されているお気に入り・訪問済みデータがまだありません。');
+      return;
+    }
+
+    const exportPayload = {
+      app: 'JR_East_Station_DB',
+      exportedAt: new Date().toISOString(),
+      records: allData
+    };
+
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    link.href = url;
+    link.download = `jr_station_backup_${dateStr}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function importAllUserData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const records = parsed.records || parsed;
+
+        if (typeof records !== 'object' || records === null) {
+          throw new Error('Invalid format');
+        }
+
+        let restoredCount = 0;
+        for (const [key, value] of Object.entries(records)) {
+          if ((key.startsWith('jr_fav_') || key.startsWith('jr_stamp_')) && Array.isArray(value)) {
+            localStorage.setItem(key, JSON.stringify(value));
+            restoredCount++;
+          }
+        }
+
+        if (restoredCount === 0) {
+          alert('有効なデータが見つかりませんでした。正しいバックアップファイルか確認してください。');
+          return;
+        }
+
+        favRoutes = JSON.parse(localStorage.getItem('jr_fav_routes') || '[]');
+        globalVisitedStations = loadAndMigrateGlobalStamps();
+        updateGlobalStats();
+        renderRoutes();
+        closeModalDirect();
+        alert('データの復元が完了しました！');
+      } catch (err) {
+        alert('ファイルの読み込みに失敗しました。ファイルが破損しているか形式が異なります。');
+      }
+    };
+    reader.readAsText(file);
+  }
+</script>
+
+</body>
+</html>
