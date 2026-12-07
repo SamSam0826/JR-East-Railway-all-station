@@ -523,6 +523,11 @@
   const STATION_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxh5LcHoLRDxltOtVfIhfyMwwC-bAM_cSZS9r6n8dbm805furHTRX3BVbmAe8uMHhX26w/exec';
   const ABOUT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx4EfHKOrumdAOssKaEINhiz2MufdX0r4euwnk37MgKAUKC5LTf2gcQFirYwkX5yG_9Fw/exec';
 
+  // ゼロ幅スペース（\u200Bなど）や制御文字を除去する関数
+  function sanitizeStr(str) {
+    return String(str || '').replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '').trim();
+  }
+
   let allRoutes = [];
   let allStationsGlobal = [];
   let allUniqueCategories = [];
@@ -763,8 +768,8 @@
     }
 
     grid.innerHTML = filtered.map(r => {
-      const href = r.html_file.trim();
-      const lineId = href.replace('.html', '');
+      const href = sanitizeStr(r.html_file);
+      const lineId = href.replace(/\.html?$/i, '');
       const lineColor = (r.line_color && r.line_color.trim() !== '' && r.line_color.trim() !== '-') ? r.line_color.trim() : 'var(--primary-color)';
       const isFav = favRoutes.includes(lineId);
       const cats = getRouteCategories(r);
@@ -827,7 +832,7 @@
             <div class="progress-bar-bg">
               <div class="progress-bar-fill" style="width: ${percent}%; background: ${lineColor};"></div>
             </div>
-            ${hasNotice ? `<div class="notice-badge">⚠️ お知らせ・運行情報あり</div>` : ''}
+            ${hasNotice ? `<div class="notice-badge">お知らせ・運行情報あり</div>` : ''}
           </div>
         </a>
       `;
