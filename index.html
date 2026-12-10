@@ -475,7 +475,7 @@
         <span class="stat-val" id="totalRoutesVal">0 線区</span>
       </div>
       <div class="stat-item">
-        <span class="stat-label">総収録駅数</span>
+        <span class="stat-label">総収録駅数（重複なし）</span>
         <span class="stat-val" id="uniqueStationsVal">0 駅</span>
       </div>
       <div class="stat-item">
@@ -483,7 +483,7 @@
         <span class="stat-val" id="favRoutesVal">0 路線</span>
       </div>
       <div class="stat-item">
-        <span class="stat-label">累計訪問済み駅数</span>
+        <span class="stat-label">累計訪問済み駅数（重複なし）</span>
         <span class="stat-val" id="totalVisitedVal">0 駅</span>
       </div>
     </div>
@@ -537,9 +537,19 @@
 
   // 旧データの自動統合＆全路線共通の訪問済みリストを取得
   function loadAndMigrateGlobalStamps() {
-    let favSet = new Set(JSON.parse(localStorage.getItem('jr_fav_stations') || '[]'));
-    let stampSet = new Set(JSON.parse(localStorage.getItem('jr_stamp_stations') || '[]'));
+    let favSet = new Set();
+    let stampSet = new Set();
     let migrated = false;
+
+    try {
+      const savedFavs = JSON.parse(localStorage.getItem('jr_fav_stations') || '[]');
+      if (Array.isArray(savedFavs)) savedFavs.forEach(s => { if (s) favSet.add(sanitizeStr(s)); });
+    } catch (e) {}
+
+    try {
+      const savedStamps = JSON.parse(localStorage.getItem('jr_stamp_stations') || '[]');
+      if (Array.isArray(savedStamps)) savedStamps.forEach(s => { if (s) stampSet.add(sanitizeStr(s)); });
+    } catch (e) {}
 
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -548,7 +558,7 @@
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
           if (Array.isArray(arr) && arr.length > 0) {
-            arr.forEach(s => favSet.add(s));
+            arr.forEach(s => { if (s) favSet.add(sanitizeStr(s)); });
             migrated = true;
           }
         } catch (e) {}
@@ -557,7 +567,7 @@
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
           if (Array.isArray(arr) && arr.length > 0) {
-            arr.forEach(s => stampSet.add(s));
+            arr.forEach(s => { if (s) stampSet.add(sanitizeStr(s)); });
             migrated = true;
           }
         } catch (e) {}
@@ -574,6 +584,20 @@
   }
 
   let globalVisitedStations = loadAndMigrateGlobalStamps();
+
+  // ブラウザの「戻る」ボタン（bfcache復元）や別タブ更新時にも訪問済みカウントとバーを最新化
+  function syncVisitedProgress() {
+    favRoutes = JSON.parse(localStorage.getItem('jr_fav_routes') || '[]');
+    globalVisitedStations = loadAndMigrateGlobalStamps();
+    if (allRoutes.length > 0) {
+      updateGlobalStats();
+      renderRoutes();
+    }
+  }
+
+  window.addEventListener('pageshow', syncVisitedProgress);
+  window.addEventListener('focus', syncVisitedProgress);
+  window.addEventListener('storage', syncVisitedProgress);
 
   if (localStorage.getItem('jr_dark_mode') === 'true') {
     document.body.classList.add('dark-mode');
@@ -687,10 +711,30 @@
 
   function getVisitedCountForLine(lineId) {
     if (allStationsGlobal && allStationsGlobal.length > 0) {
-      const lineStations = allStationsGlobal.filter(s => s.line_id && String(s.line_id).trim().toLowerCase() === lineId.toLowerCase());
-      return lineStations.filter(s => s.name && globalVisitedStations.includes(s.name.trim())).length;
+      const targetId = sanitizeStr(lineId).toLowerCase();
+      const lineStations = allStationsGlobal.filter(s => {
+        if (!s.line_id) return false;
+        const stLineId = sanitizeStr(s.line_id).replace(/\.html?$/i, '').toLowerCase();
+        return stLineId === targetId;
+      });
+      return lineStations.filter(s => s.name && globalVisitedStations.includes(sanitizeStr(s.name))).length;
     }
     return 0;
+  }
+
+  function getTotalStationsForLine(route) {
+    const lineId = sanitizeStr(route.html_file).replace(/\.html?$/i, '').toLowerCase();
+    if (allStationsGlobal && allStationsGlobal.length > 0) {
+      const lineStations = allStationsGlobal.filter(s => {
+        if (!s.line_id) return false;
+        const stLineId = sanitizeStr(s.line_id).replace(/\.html?$/i, '').toLowerCase();
+        return stLineId === lineId;
+      });
+      if (lineStations.length > 0) {
+        return lineStations.length;
+      }
+    }
+    return extractNumber(route.station_count);
   }
 
   function updateGlobalStats() {
@@ -698,7 +742,7 @@
     document.getElementById('favRoutesVal').textContent = `${favRoutes.length} 路線`;
 
     if (allStationsGlobal && allStationsGlobal.length > 0) {
-      const uniqueStationNames = new Set(allStationsGlobal.map(s => s.name ? s.name.trim() : '').filter(Boolean));
+      const uniqueStationNames = new Set(allStationsGlobal.map(s => s.name ? sanitizeStr(s.name) : '').filter(Boolean));
       document.getElementById('uniqueStationsVal').textContent = `${uniqueStationNames.size} 駅`;
     } else {
       document.getElementById('uniqueStationsVal').textContent = `- 駅`;
@@ -718,7 +762,7 @@
     const sortVal = document.getElementById('sortSelect').value;
 
     let baseFiltered = allRoutes.filter(r => {
-      const lineId = r.html_file.trim().replace('.html', '');
+      const lineId = sanitizeStr(r.html_file).replace(/\.html?$/i, '');
       if (isFavFilterActive && !favRoutes.includes(lineId)) return false;
 
       const cats = getRouteCategories(r).join(' ');
@@ -744,8 +788,8 @@
     });
 
     filtered.sort((a, b) => {
-      const idA = a.html_file.trim().replace('.html', '');
-      const idB = b.html_file.trim().replace('.html', '');
+      const idA = sanitizeStr(a.html_file).replace(/\.html?$/i, '');
+      const idB = sanitizeStr(b.html_file).replace(/\.html?$/i, '');
 
       if (sortVal === 'kana_asc') {
         return (a.kana || a.line_name || '').localeCompare(b.kana || b.line_name || '', 'ja');
@@ -785,7 +829,7 @@
         ? `<div class="route-category-tags">${cats.map(c => `<span class="route-category-tag">${c}</span>`).join('')}</div>`
         : '';
 
-      const totalSt = extractNumber(r.station_count);
+      const totalSt = getTotalStationsForLine(r);
       const visitedSt = getVisitedCountForLine(lineId);
       const percent = totalSt > 0 ? Math.min(100, Math.round((visitedSt / totalSt) * 100)) : 0;
       const hasNotice = r.notice && r.notice.trim() !== '' && r.notice.trim() !== '-';
